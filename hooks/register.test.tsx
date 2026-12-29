@@ -49,7 +49,7 @@ const above = (surface: 'terminal' | 'desktop') =>
     },
   }) as const
 
-test('the meters show above the prompt and move beside it', async ($, on) => {
+test('the meters show beside the prompt and move above it', async ($, on) => {
   mock.clock(on, { now: START })
   mock.store(on)
   on('command.register', () => ({ value: { command: 'usage-meter' } }))
@@ -63,24 +63,24 @@ test('the meters show above the prompt and move beside it', async ($, on) => {
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  const card = await $.ui.mount(above('desktop'))
-  const svg = await card.find({ type: 'Svg' })
-  const source = String(svg?.props.source)
+  const full = await $.ui.mount(beside(60))
 
   for (const words of [
-    '>23%<',
-    '>91%<',
-    '>61%<',
-    '>2시간 13분 후<',
-    '>3일 5시간 후<',
-    '>122k / 200k<',
-    '@font-face',
+    /^23%$/,
+    /^91%$/,
+    /^61%$/,
+    /2시간 13분 후/,
+    /3일 5시간 후/,
+    /122k \/ 200k/,
   ]) {
-    expect(source.includes(words)).toBe(true)
+    expect(await full.find({ type: 'Text', text: words })).toBeDefined()
   }
 
-  expect(source.length < 131_072).toBe(true)
-  await card.unmount()
+  await full.unmount()
+
+  const narrow = await $.ui.mount(beside(10))
+  expect(await narrow.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
+  await narrow.unmount()
 
   const terminal = await $.ui.mount(above('terminal'))
   expect(await terminal.find({ type: 'Text', text: /^91%$/ })).toBeDefined()
@@ -93,11 +93,7 @@ test('the meters show above the prompt and move beside it', async ($, on) => {
     presentation: { isFullscreen: false, columns: 80 },
   })
 
-  const full = await $.ui.mount(beside(60))
-  expect(await full.find({ type: 'Text', text: /^23%$/ })).toBeDefined()
-  await full.unmount()
-
-  const narrow = await $.ui.mount(beside(10))
-  expect(await narrow.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
-  await narrow.unmount()
+  const moved = await $.ui.mount(above('desktop'))
+  expect(await moved.find({ type: 'Text', text: /^23%$/ })).toBeDefined()
+  await moved.unmount()
 })

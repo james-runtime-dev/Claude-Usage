@@ -12,7 +12,7 @@ declare module 'claude-code' {
       limits: Limits
       context: Context | null
       now: number
-      placement: Placement
+      position: Placement
     }
   }
 }
