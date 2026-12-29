@@ -185,22 +185,25 @@ export const register: Register = on => {
 
     const refresh = async () => {
       const at = await $.clock.now()
-      const usage = await $.session.usage({ breakdown: 'summary' })
       const stored = (await $.store.get('limits')) as Limits | undefined
 
       await update($, now, () => at)
-      await update($, context, () => chatContext(usage.context))
 
       if (stored) {
         await update($, limits, held => (stored.at > held.at ? stored : held))
-      } else if (usage.rateLimits.length > 0) {
+      }
+
+      const usage = await $.session.usage({ breakdown: 'summary' })
+      await update($, context, () => chatContext(usage.context))
+
+      if (!stored && usage.rateLimits.length > 0) {
         const fresh = { list: usage.rateLimits, at }
         await update($, limits, () => fresh)
         await $.store.set('limits', fresh)
       }
     }
 
-    await refresh()
+    void refresh()
     $.clock.every(REFRESH_MS, () => void refresh())
 
     return next(e)

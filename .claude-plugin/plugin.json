@@ -1,6 +1,6 @@
 {
   "name": "usage-meter",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "입력창 옆에 5시간 사용량, 주간 사용량, 컨텍스트를 항상 표시합니다",
   "types": "./types/index.d.ts"
 }

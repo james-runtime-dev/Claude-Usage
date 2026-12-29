@@ -55,7 +55,7 @@ const above = (surface: 'terminal' | 'desktop') =>
   }) as const
 
 test('the meters show beside the prompt and move above it', async ($, on) => {
-  mock.clock(on, { now: START })
+  const clock = mock.clock(on, { now: START })
   mock.store(on)
   on('command.register', () => ({ value: { command: 'usage-meter' } }))
   on('session.usage', () => ({ value: USAGE }))
@@ -67,6 +67,7 @@ test('the meters show beside the prompt and move above it', async ($, on) => {
   })
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
 
   const full = await $.ui.mount(beside(60))
 
