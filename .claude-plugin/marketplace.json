@@ -1,0 +1,6 @@
+{
+  "name": "claude-usage",
+  "description": "Claude 사용량 표시 플러그인",
+  "owner": { "name": "Proxy-James" },
+  "plugins": [{ "name": "usage-meter", "source": "./" }]
+}
