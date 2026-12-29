@@ -41,12 +41,15 @@ const above = (surface: 'terminal' | 'desktop') =>
     props: {
       hasSurvey: false,
       isCollapsed: false,
+      isWorking: false,
+      maxRows: 8,
+      scroll: { offset: 0, bodyRows: 8 },
       bodyColumns: 120,
       view: {},
     },
   }) as const
 
-test('the meters show beside the prompt and move above it', async ($, on) => {
+test('the meters show above the prompt and move beside it', async ($, on) => {
   mock.clock(on, { now: START })
   mock.store(on)
   on('command.register', () => ({ value: { command: 'usage-meter' } }))
@@ -60,32 +63,41 @@ test('the meters show beside the prompt and move above it', async ($, on) => {
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  const full = await $.ui.mount(beside(60))
+  const card = await $.ui.mount(above('desktop'))
+  const svg = await card.find({ type: 'Svg' })
+  const source = String(svg?.props.source)
 
   for (const words of [
-    /^23%$/,
-    /^91%$/,
-    /^61%$/,
-    /2시간 13분 후/,
-    /3일 5시간 후/,
-    /122k \/ 200k/,
+    '>23%<',
+    '>91%<',
+    '>61%<',
+    '>2시간 13분 후<',
+    '>3일 5시간 후<',
+    '>122k / 200k<',
+    '@font-face',
   ]) {
-    expect(await full.find({ type: 'Text', text: words })).toBeDefined()
+    expect(source.includes(words)).toBe(true)
   }
 
-  await full.unmount()
-
-  const narrow = await $.ui.mount(beside(10))
-  expect(await narrow.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
-  await narrow.unmount()
+  expect(source.length < 131_072).toBe(true)
+  await card.unmount()
 
   const terminal = await $.ui.mount(above('terminal'))
   expect(await terminal.find({ type: 'Text', text: /^91%$/ })).toBeDefined()
   await terminal.unmount()
 
-  await $.command.run({ command: 'usage-meter', args: '' })
+  await $.command.run({
+    command: 'usage-meter',
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 80 },
+  })
 
-  const moved = await $.ui.mount(above('desktop'))
-  expect(await moved.find({ type: 'Text', text: /^23%$/ })).toBeDefined()
-  await moved.unmount()
+  const full = await $.ui.mount(beside(60))
+  expect(await full.find({ type: 'Text', text: /^23%$/ })).toBeDefined()
+  await full.unmount()
+
+  const narrow = await $.ui.mount(beside(10))
+  expect(await narrow.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
+  await narrow.unmount()
 })

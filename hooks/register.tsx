@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { ElementTable, Register } from 'claude-code'
 
 import type { Context, Limits, Placement } from '../types'
+import { card, percentText, tone } from './card'
+import type { Detail, Meter } from './card'
 
 const limits = atom({ plugin: 'usage-meter', key: 'limits' } as const, {
   list: [],
@@ -14,17 +16,10 @@ const context = atom(
 const now = atom({ plugin: 'usage-meter', key: 'now' } as const, 0)
 const placement = atom(
   { plugin: 'usage-meter', key: 'placement' } as const,
-  'beside' as Placement,
+  'above' as Placement,
 )
 
 const REFRESH_MS = 30_000
-
-type Meter = {
-  label: string
-  short: string
-  percent?: number
-  note: string
-}
 
 const resetNote = (resetsAt: string | undefined, at: number) => {
   if (!resetsAt) return ''
@@ -81,18 +76,6 @@ const meters = (
     },
   ]
 }
-
-const percentText = (percent: number | undefined) =>
-  percent === undefined ? '–' : `${Math.round(percent)}%`
-
-const tone = (percent: number) => {
-  if (percent >= 90) return 'error'
-  if (percent >= 70) return 'warning'
-
-  return 'success'
-}
-
-type Detail = 'text' | 'bar' | 'full'
 
 const draw = (
   ui: Pick<ElementTable, 'Box' | 'Text'>,
@@ -157,7 +140,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'usage-meter',
-      description: '사용량 표시 위치를 바꿉니다 (입력창 오른쪽 ↔ 위)',
+      description: '사용량 표시 위치를 바꿉니다 (입력창 위 ↔ 오른쪽)',
     })
 
     const storedPlacement = await $.store.get('placement')
@@ -213,7 +196,7 @@ export const register: Register = on => {
     return {
       text:
         moved === 'beside'
-          ? '사용량을 입력창 오른쪽에 표시합니다.'
+          ? '사용량을 입력창 오른쪽에 표시합니다. 이 위치에서는 Pretendard를 쓸 수 없습니다.'
           : '사용량을 입력창 위에 표시합니다.',
     }
   })
@@ -247,7 +230,21 @@ export const register: Register = on => {
       await read($, now),
     )
     const room = e.props.bodyColumns
-    const detail = room >= 110 ? 'full' : room >= 70 ? 'bar' : 'text'
+    const detail = room >= 90 ? 'full' : room >= 60 ? 'bar' : 'text'
+
+    if (e.surface === 'desktop') {
+      const { Svg } = $.ui.resolve(e)
+      const drawn = card(list, detail)
+
+      return (
+        <Svg
+          source={drawn.source}
+          alt={drawn.alt}
+          width={drawn.width}
+          height={drawn.height}
+        />
+      )
+    }
 
     return draw($.ui.resolve(e), e.surface === 'terminal', list, detail, true)
   })
