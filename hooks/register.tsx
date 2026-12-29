@@ -1,5 +1,9 @@
 import { atom, read, update } from 'claude-code'
-import type { ElementTable, Register } from 'claude-code'
+import type {
+  ElementTable,
+  Register,
+  SessionContextUsage,
+} from 'claude-code'
 
 import type { Context, Limits, Placement } from '../types'
 
@@ -24,6 +28,19 @@ type Meter = {
   short: string
   percent?: number
   note: string
+}
+
+const chatContext = (usage: SessionContextUsage): Context => {
+  const window = usage.breakdown?.rawMaxTokens || usage.window
+
+  return {
+    tokens: usage.tokens,
+    window,
+    percent:
+      usage.tokens === undefined
+        ? undefined
+        : Math.min(100, Math.round((usage.tokens / window) * 100)),
+  }
 }
 
 const resetNote = (resetsAt: string | undefined, at: number) => {
@@ -168,11 +185,11 @@ export const register: Register = on => {
 
     const refresh = async () => {
       const at = await $.clock.now()
-      const usage = await $.session.usage()
+      const usage = await $.session.usage({ breakdown: 'summary' })
       const stored = (await $.store.get('limits')) as Limits | undefined
 
       await update($, now, () => at)
-      await update($, context, () => usage.context)
+      await update($, context, () => chatContext(usage.context))
 
       if (stored) {
         await update($, limits, held => (stored.at > held.at ? stored : held))
@@ -193,7 +210,8 @@ export const register: Register = on => {
     const at = await $.clock.now()
 
     await update($, now, () => at)
-    await update($, context, () => e.context)
+    const usage = await $.session.usage({ breakdown: 'summary' })
+    await update($, context, () => chatContext(usage.context))
 
     if (e.changed.includes('rateLimits') && e.rateLimits.length > 0) {
       const fresh = { list: e.rateLimits, at }

@@ -4,7 +4,12 @@ const START = Date.parse('2026-01-01T00:00:00Z')
 
 const USAGE = {
   startedAt: START,
-  context: { tokens: 122_000, window: 200_000, percent: 61 },
+  context: {
+    tokens: 122_000,
+    window: 1_000_000,
+    percent: 12,
+    breakdown: { rawMaxTokens: 400_000 } as never,
+  },
   rateLimits: [
     {
       kind: 'five_hour',
@@ -68,10 +73,10 @@ test('the meters show beside the prompt and move above it', async ($, on) => {
   for (const words of [
     /^23%$/,
     /^91%$/,
-    /^61%$/,
+    /^31%$/,
     /2시간 13분 후/,
     /3일 5시간 후/,
-    /122k \/ 200k/,
+    /122k \/ 400k/,
   ]) {
     expect(await full.find({ type: 'Text', text: words })).toBeDefined()
   }
